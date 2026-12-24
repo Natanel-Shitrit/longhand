@@ -188,10 +188,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val multilingualModels = modelState(Models.Set.MULTILINGUAL)
     val cjkModels = modelState(Models.Set.CJK)
     val hindiModels = modelState(Models.Set.HINDI)
+    val hebrewModels = modelState(Models.Set.HEBREW)
     val summaryModel = modelState(Models.Set.SUMMARY)
     val languageIdModel = modelState(Models.Set.LANGUAGE_ID)
 
-    private val speechStates = listOf(speechModels, multilingualModels, cjkModels, hindiModels)
+    private val speechStates = listOf(speechModels, multilingualModels, cjkModels, hindiModels, hebrewModels)
 
     /** How many languages calls can be transcribed in now: with two or more, each call's can be detected. */
     val usableLanguages: StateFlow<Int> = combine(speechStates) { sets -> sets.count { it.installed } }

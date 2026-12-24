@@ -108,7 +108,8 @@ class ModelsTest {
         assertEquals(listOf("embedding.onnx", "silero_vad.onnx"),
             elsewhere.filter { it.url.startsWith("https://github.com/k2-fsa/sherpa-onnx/releases/download/") }.map { it.path })
         assertEquals(12, elsewhere.count { it.url.startsWith("https://github.com/christiantwu/longhand/releases/download/models-1/") })
-        assertEquals(14, elsewhere.size)
+        assertEquals(3, elsewhere.count { it.url.startsWith("https://github.com/Natanel-Shitrit/longhand/releases/download/models-he-1/") })
+        assertEquals(17, elsewhere.size)
     }
 
     @Test fun recognizerPartsByKind() {
@@ -120,11 +121,14 @@ class ModelsTest {
         assertEquals("nemotron/encoder.int8.onnx", HINDI.part("encoder").path)
         assertEquals("nemotron/joiner.int8.onnx", HINDI.part("joiner").path)
         assertEquals("nemotron/tokens.txt", HINDI.part("tokens").path)
+        assertEquals("ivrit/encoder.int8.onnx", Models.Set.HEBREW.part("encoder").path)
+        assertEquals("ivrit/decoder.fp16.onnx", Models.Set.HEBREW.part("decoder").path)
+        assertEquals("ivrit/tokens.txt", Models.Set.HEBREW.part("tokens").path)
     }
 
     @Test fun hindiIsNemotronFromLonghandsRelease() {
         assertEquals(HINDI, Models.Language.HINDI.set)
-        assertEquals(listOf(SPEECH, MULTILINGUAL, CJK, HINDI), Models.speechSets)
+        assertEquals(listOf(SPEECH, MULTILINGUAL, CJK, HINDI, Models.Set.HEBREW), Models.speechSets)
         val own = HINDI.files.filter { it.path.startsWith("nemotron/") }
         assertEquals(4, own.size)
         for (f in own) {
@@ -136,6 +140,21 @@ class ModelsTest {
         // About 730 MB with the speaker models, which every language shares.
         for (path in listOf("segmentation.onnx", "embedding.onnx", "silero_vad.onnx")) assertTrue(path, HINDI.files.any { it.path == path })
         assertEquals(729, (HINDI.totalBytes / 1_000_000).toInt())
+    }
+
+    @Test fun hebrewIsIvritWhisperFromRelease() {
+        val hebrew = Models.Set.HEBREW
+        assertEquals(hebrew, Models.Language.HEBREW.set)
+        val own = hebrew.files.filter { it.path.startsWith("ivrit/") }
+        assertEquals(3, own.size)
+        for (f in own) {
+            assertTrue(f.url, f.url.startsWith("https://github.com/Natanel-Shitrit/longhand/releases/download/models-he-1/ivrit-whisper-large-v3-turbo-"))
+            assertTrue(f.url, f.url.endsWith("-" + f.path.removePrefix("ivrit/")))
+            assertEquals(64, f.sha256.length)
+        }
+        assertEquals(674_716_510L, hebrew.part("encoder").sizeBytes)
+        assertEquals(318_674_050L, hebrew.part("decoder").sizeBytes)
+        for (path in listOf("segmentation.onnx", "embedding.onnx", "silero_vad.onnx")) assertTrue(path, hebrew.files.any { it.path == path })
     }
 
     @Test fun hindiTakesOverFromTheInstalledLanguage() {
@@ -611,6 +630,9 @@ class ModelsTest {
         assertEquals(Models.Language.EUROPEAN, Models.Language.forPhoneLanguage("DE"))
         assertEquals(Models.Language.CJK, Models.Language.forPhoneLanguage("ja"))
         assertEquals(Models.Language.HINDI, Models.Language.forPhoneLanguage("hi"))
+        assertEquals(Models.Language.HEBREW, Models.Language.forPhoneLanguage("he"))
+        assertEquals(Models.Language.HEBREW, Models.Language.forPhoneLanguage("iw"))
+        assertEquals("Downloading the Hebrew model", ModelDownloadWorker.title(Models.Set.HEBREW, update = false))
         // Not covered by any model (Norwegian, Arabic): English, as before.
         assertEquals(Models.Language.ENGLISH, Models.Language.forPhoneLanguage("nb"))
         assertEquals(Models.Language.ENGLISH, Models.Language.forPhoneLanguage("ar"))

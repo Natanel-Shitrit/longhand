@@ -37,6 +37,9 @@ object Models {
     private const val PARAKEET_V3 = "$LONGHAND/parakeet-tdt-0.6b-v3"
     /** The Hindi model's files in that release, each name followed by "-encoder.int8.onnx" and so on. */
     private const val NEMOTRON = "$LONGHAND/nemotron-3.5-asr-streaming-0.6b-1120ms"
+    /** Hybrid ONNX export of ivrit-ai/whisper-large-v3-turbo (INT8 encoder + FP16-weight decoder + DTW heads). */
+    private const val IVRIT_WHISPER =
+        "https://github.com/Natanel-Shitrit/longhand/releases/download/models-he-1/ivrit-whisper-large-v3-turbo"
     private const val WHISPER_BASE = "$HF/sherpa-onnx-whisper-base/resolve/bb53ee204431c90d314c1cc08d28d23e5b7927cc"
     private const val QWEN = "https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/e87f176479d0855a907a41277aca2f8ee7a09523"
 
@@ -128,6 +131,22 @@ object Models {
                     "729cc103155bafa785f9cd45746cd41cabe97eab7182fc04d594129587958f8a"),
             ) + SPEAKER_MODELS,
             recognizerDir = "nemotron",
+        ),
+
+        /**
+         * Hebrew and English (including mixed Hebrish calls): ivrit.ai Whisper Large v3 Turbo in a hybrid
+         * sherpa-onnx export (INT8 encoder + FP16-weight decoder with 6 DTW cross-attention alignment heads).
+         */
+        HEBREW(
+            listOf(
+                ModelFile("ivrit/encoder.int8.onnx", "$IVRIT_WHISPER-encoder.int8.onnx",
+                    674_716_510, "1a9d1b9ee7e246fe1c34ea091804eccee40b4392e05034adff68199eee7a929c"),
+                ModelFile("ivrit/decoder.fp16.onnx", "$IVRIT_WHISPER-decoder.fp16.onnx",
+                    318_674_050, "ed5f7f58476ec91e2fd0bb3e4af8d5ca9e845e5c7c8ecd7805f50445c69c55a2"),
+                ModelFile("ivrit/tokens.txt", "$IVRIT_WHISPER-tokens.txt",
+                    816_730, "b34b360dbb493e781e479794586d661700670d65564001f23024971d1f2fa126"),
+            ) + SPEAKER_MODELS,
+            recognizerDir = "ivrit",
         ),
 
         /**
@@ -227,7 +246,7 @@ object Models {
 
     /** The transcription languages to choose from, each with the speech set it needs. */
     enum class Language(val set: Set) {
-        ENGLISH(Set.SPEECH), EUROPEAN(Set.MULTILINGUAL), CJK(Set.CJK), HINDI(Set.HINDI);
+        ENGLISH(Set.SPEECH), EUROPEAN(Set.MULTILINGUAL), CJK(Set.CJK), HINDI(Set.HINDI), HEBREW(Set.HEBREW);
 
         companion object {
             /** ISO 639-1 codes of Parakeet v3's 25 European languages. */
@@ -246,6 +265,7 @@ object Models {
                 in EUROPEAN_CODES -> EUROPEAN
                 "zh", "ja", "ko", "yue" -> CJK
                 "hi" -> HINDI
+                "he", "iw" -> HEBREW
                 else -> ENGLISH
             }
         }

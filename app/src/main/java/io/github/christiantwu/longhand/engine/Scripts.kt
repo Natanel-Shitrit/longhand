@@ -18,4 +18,6 @@ object Scripts {
         text.codePoints().anyMatch { Character.isLetter(it) && UnicodeScript.of(it) !in DEVANAGARI_OR_LATIN }
 
     fun isDevanagari(c: Char): Boolean = UnicodeScript.of(c.code) == UnicodeScript.DEVANAGARI
+
+    fun isHebrew(c: Char): Boolean = UnicodeScript.of(c.code) == UnicodeScript.HEBREW
 }

@@ -30,7 +30,8 @@ class ModelUrlsLiveTest {
                 when {
                     f.sizeBytes <= SMALL -> downloaded(f.url)
                     "huggingface.co" in f.url -> huggingFace(f.url)
-                    f.url.startsWith(LONGHAND) -> longhandAssets.getValue(f.url)
+                    f.url.startsWith(LONGHAND) -> releaseAssets("christiantwu/longhand", "models-1").getValue(f.url)
+                    f.url.startsWith(HEBREW_RELEASE) -> releaseAssets("Natanel-Shitrit/longhand", "models-he-1").getValue(f.url)
                     else -> error("no way to check a file this large here")
                 }
             }.getOrElse { return@mapNotNull "${f.path}: ${it.javaClass.simpleName}: ${it.message} (${f.url})" }
@@ -84,9 +85,11 @@ class ModelUrlsLiveTest {
         }
     }
 
-    /** The assets of Longhand's models release by download address, as GitHub's API lists them. */
-    private val longhandAssets: Map<String, Seen> by lazy {
-        val conn = open("https://api.github.com/repos/christiantwu/longhand/releases/tags/models-1")
+    /** The assets of a GitHub release by download address, as GitHub's API lists them. */
+    private val releaseCache = HashMap<String, Map<String, Seen>>()
+
+    private fun releaseAssets(repo: String, tag: String): Map<String, Seen> = releaseCache.getOrPut("$repo@$tag") {
+        val conn = open("https://api.github.com/repos/$repo/releases/tags/$tag")
         try {
             check(conn.responseCode == 200) { "HTTP ${conn.responseCode} from GitHub's API" }
             val json = conn.inputStream.use { it.readBytes().decodeToString() }
@@ -101,5 +104,6 @@ class ModelUrlsLiveTest {
     private companion object {
         const val SMALL = 64_000_000L
         const val LONGHAND = "https://github.com/christiantwu/longhand/releases/download/models-1/"
+        const val HEBREW_RELEASE = "https://github.com/Natanel-Shitrit/longhand/releases/download/models-he-1/"
     }
 }

@@ -70,6 +70,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -354,8 +355,9 @@ private fun CallRowItem(
                 if (match != null) {
                     Text(
                         highlighted(match.text, match.matches, SpanStyle(color = c.primary, fontWeight = FontWeight.SemiBold)),
-                        style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant, maxLines = 2,
-                        overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp),
+                        style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Content),
+                        color = c.onSurfaceVariant, maxLines = 2,
+                        overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
                     )
                 }
             }

@@ -36,6 +36,7 @@ class SummaryLanguageTest {
         assertEquals(English, SummaryLanguage.forCall(false, Models.Language.EUROPEAN, detected("de,de,de"), german))
         assertEquals(English, SummaryLanguage.forCall(false, Models.Language.CJK, null, japanese))
         assertEquals(English, SummaryLanguage.forCall(false, Models.Language.HINDI, null, emptyList()))
+        assertEquals(English, SummaryLanguage.forCall(false, Models.Language.HEBREW, null, emptyList()))
     }
 
     @Test fun englishCallsAddNothing() {
@@ -96,6 +97,16 @@ class SummaryLanguageTest {
         assertEquals(Named("Hindi"), of(Models.Language.HINDI, detected("en,ur")))
         // Only a call heard as English throughout is summarized in English.
         assertEquals(English, of(Models.Language.HINDI, detected("en,en,en")))
+    }
+
+    @Test fun theHebrewModelsCallsAreInHebrew() {
+        assertEquals(Named("Hebrew"), of(Models.Language.HEBREW))
+        assertEquals(Named("Hebrew"), of(Models.Language.HEBREW, detected("he,he,he")))
+        // Legacy ISO code "iw" and mixed Hebrew/English ("Hebrish") calls summarize in Hebrew.
+        assertEquals(Named("Hebrew"), of(Models.Language.HEBREW, detected("en,iw,en")))
+        assertEquals(Named("Hebrew"), of(Models.Language.HEBREW, detected("en,he,en")))
+        // Only a call heard as English throughout is summarized in English.
+        assertEquals(English, of(Models.Language.HEBREW, detected("en,en,en")))
     }
 
     @Test fun senseVoiceTranscriptsGoByScript() {

@@ -58,6 +58,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -187,10 +188,10 @@ fun RowScope.RowText(
 ) {
     val lines = if (singleLine) 1 else Int.MAX_VALUE
     Column(Modifier.weight(1f)) {
-        Text(headline, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface,
-            maxLines = lines, overflow = TextOverflow.Ellipsis)
-        if (supporting != null) Text(supporting, style = MaterialTheme.typography.bodyMedium, color = supportingColor,
-            maxLines = lines, overflow = TextOverflow.Ellipsis)
+        Text(headline, style = MaterialTheme.typography.titleMedium.copy(textDirection = TextDirection.Content),
+            color = MaterialTheme.colorScheme.onSurface, maxLines = lines, overflow = TextOverflow.Ellipsis)
+        if (supporting != null) Text(supporting, style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Content),
+            color = supportingColor, maxLines = lines, overflow = TextOverflow.Ellipsis)
         extra()
     }
 }
@@ -331,6 +332,7 @@ fun languageName(language: Models.Language): String = when (language) {
     Models.Language.EUROPEAN -> "25 European languages"
     Models.Language.CJK -> "Chinese, Japanese and Korean"
     Models.Language.HINDI -> "Hindi"
+    Models.Language.HEBREW -> "Hebrew"
 }
 
 /** The languages Parakeet TDT 0.6B v3 transcribes, as its model card lists them. */
@@ -352,6 +354,7 @@ fun LanguageChoice(language: Models.Language, vm: AppViewModel, modifier: Modifi
         Models.Language.EUROPEAN to vm.multilingualModels.collectAsStateWithLifecycle().value,
         Models.Language.CJK to vm.cjkModels.collectAsStateWithLifecycle().value,
         Models.Language.HINDI to vm.hindiModels.collectAsStateWithLifecycle().value,
+        Models.Language.HEBREW to vm.hebrewModels.collectAsStateWithLifecycle().value,
     )
     val inUse by vm.speechInUse.collectAsStateWithLifecycle()
     val options = Models.Language.entries
@@ -379,6 +382,8 @@ fun LanguageChoice(language: Models.Language, vm: AppViewModel, modifier: Modifi
                 Models.Language.HINDI -> "Hindi" to
                     "Hindi and English, detected for each call, including calls that mix them. " +
                     "English words in Hindi sentences are written in Devanagari."
+                Models.Language.HEBREW -> "Hebrew" to
+                    "Hebrew and English (ivrit.ai Whisper Large v3 Turbo), including calls that mix them."
             }
             val transcribing = set == inUse
             val detail = when {

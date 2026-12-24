@@ -131,6 +131,43 @@ object SegmentLogic {
     fun cleanText(text: String): String =
         text.replace(dollarAfterWord, " \\$").replace(spaces, " ").trim()
 
+    /**
+     * Collapses Whisper hallucination loops where the same 1..6-word phrase repeats 3+ times in a row
+     * (common on dead air or background noise), leaving normal speech untouched.
+     */
+    fun stripRepetitionLoops(text: String): String {
+        val tokens = text.split(spaces).filter { it.isNotEmpty() }
+        if (tokens.size < 4) return text
+        fun norm(w: String) = w.trim { !it.isLetterOrDigit() }.lowercase()
+        val out = ArrayList<String>(tokens.size)
+        var i = 0
+        while (i < tokens.size) {
+            var skipped = false
+            for (n in 1..6) {
+                if (i + n * 3 > tokens.size) continue
+                val phrase = (0 until n).map { norm(tokens[i + it]) }
+                if (phrase.all { it.isEmpty() }) continue
+                var reps = 1
+                while (i + (reps + 1) * n <= tokens.size) {
+                    val match = (0 until n).all { norm(tokens[i + reps * n + it]) == phrase[it] }
+                    if (!match) break
+                    reps++
+                }
+                if (reps >= 3) {
+                    for (k in 0 until n) out += tokens[i + k]
+                    i += reps * n
+                    skipped = true
+                    break
+                }
+            }
+            if (!skipped) {
+                out += tokens[i]
+                i++
+            }
+        }
+        return out.joinToString(" ")
+    }
+
     /** Formats a position as HH:MM:SS, which sorts and reads well for calls of any length. */
     fun formatTimestamp(ms: Long): String {
         val total = ms.coerceAtLeast(0) / 1000

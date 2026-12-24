@@ -242,6 +242,7 @@ fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit, onCorrections: () -> Un
                 val model = when (s.language) {
                     Models.Language.CJK -> "SenseVoice Small"
                     Models.Language.HINDI -> "Nemotron 3.5 ASR Streaming 0.6B"
+                    Models.Language.HEBREW -> "ivrit.ai Whisper Large v3 Turbo"
                     else -> "Parakeet TDT 0.6B"
                 }
                 Text("Calls are transcribed on the phone, by $model. Downloaded languages stay on the phone, so switching " +

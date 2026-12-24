@@ -11,7 +11,7 @@ object CallLanguage {
 
     /** Which language model covers a language Whisper names; OTHER: none of them, or no answer. */
     enum class Family {
-        ENGLISH, EUROPEAN, CJK, HINDI, OTHER;
+        ENGLISH, EUROPEAN, CJK, HINDI, HEBREW, OTHER;
 
         val language: Models.Language?
             get() = when (this) {
@@ -19,6 +19,7 @@ object CallLanguage {
                 EUROPEAN -> Models.Language.EUROPEAN
                 CJK -> Models.Language.CJK
                 HINDI -> Models.Language.HINDI
+                HEBREW -> Models.Language.HEBREW
                 OTHER -> null
             }
 
@@ -64,6 +65,7 @@ object CallLanguage {
         in EUROPEAN, in STAND_INS -> Family.EUROPEAN
         "zh", "yue", "ja", "ko" -> Family.CJK
         "hi", "ur" -> Family.HINDI
+        "he", "iw" -> Family.HEBREW
         else -> Family.OTHER // including "", Whisper's answer when it fails
     }
 
@@ -162,7 +164,7 @@ object CallLanguage {
      */
     fun spoken(codes: List<String>, family: Family? = null): String? {
         val counts = codes
-            .map { if (it == "ur") "hi" else it }
+            .map { when (it) { "ur" -> "hi"; "iw" -> "he"; else -> it } }
             .filter { it !in STAND_INS && family(it) != Family.OTHER && (family == null || family(it) == family) }
             .groupingBy { it }.eachCount()
         val top = counts.maxByOrNull { it.value } ?: return null

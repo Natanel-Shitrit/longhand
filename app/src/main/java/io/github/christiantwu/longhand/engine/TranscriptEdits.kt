@@ -153,7 +153,9 @@ object WordTimings {
                 }
             }
         }
-        if (SegmentLogic.cleanText(raw.toString()) != text) return null
+        if (SegmentLogic.cleanText(raw.toString()) != text) {
+            return if (tokens.any { '\uFFFD' in it }) fromWhisperTokens(text, tokens, starts, lead, length) else null
+        }
         // Cleaning only adds and removes spaces, so the text's other characters are the tokens', in order.
         val at = IntArray(text.length) { -1 }
         var r = 0
@@ -175,6 +177,69 @@ object WordTimings {
             WordTime(ms(charFrom[a]), ms(charTo[b]))
         }
     }
+
+    /**
+     * Fallback word timings for Whisper byte-level BPE models (such as Hebrew) where sherpa-onnx's JNI
+     * converts individual tokens to UTF-8 and splits multi-byte Hebrew letters into U+FFFD in [tokens],
+     * while [text] (result.text) is concatenated in C++ and intact. Extracts word-start timestamps from
+     * leading space/▁ token boundaries and aligns them to the words of [text].
+     */
+    fun fromWhisperTokens(
+        text: String, tokens: Array<String>, starts: FloatArray, lead: Float, length: Float,
+    ): List<WordTime>? {
+        val ranges = Words.ranges(text)
+        if (ranges.isEmpty() || tokens.size != starts.size) return null
+        val kept = tokens.indices.filter { !isTag(tokens[it]) && tokens[it].isNotEmpty() }
+        if (kept.isEmpty()) return null
+        val wordStarts = ArrayList<Float>()
+        val wordEnds = ArrayList<Float>()
+        var curStart = -1f
+        var curEnd = 0f
+        var lastT = 0f
+        for (idx in kept.indices) {
+            val i = kept[idx]
+            val tok = tokens[i]
+            val t = maxOf(lastT, (starts[i] - lead).coerceIn(0f, length))
+            lastT = t
+            val nextT = if (idx + 1 < kept.size) {
+                maxOf(t, (starts[kept[idx + 1]] - lead).coerceIn(0f, length))
+            } else {
+                minOf(length, t + LAST_TOKEN_SEC)
+            }
+            val tokEnd = minOf(nextT, t + MAX_WHISPER_TOKEN_SEC).coerceAtLeast(t)
+            val startsNewWord = tok[0].isWhitespace() || tok[0] == '\u2581'
+            if (startsNewWord && curStart >= 0f) {
+                wordStarts += curStart
+                wordEnds += curEnd
+                curStart = t
+                curEnd = tokEnd
+            } else {
+                if (curStart < 0f) curStart = t
+                curEnd = maxOf(curEnd, tokEnd)
+            }
+        }
+        if (curStart >= 0f) {
+            wordStarts += curStart
+            wordEnds += curEnd
+        }
+        if (wordStarts.isEmpty()) return null
+        if (wordStarts.size == ranges.size) {
+            return List(ranges.size) { k -> WordTime(ms(wordStarts[k]), ms(wordEnds[k])) }
+        }
+        // Slight boundary mismatch (e.g. standalone punctuation token): project monotonically onto text words.
+        val lastIdx = (wordStarts.size - 1).coerceAtLeast(1)
+        val denom = (ranges.size - 1).coerceAtLeast(1)
+        var prevStart = 0L
+        return List(ranges.size) { k ->
+            val src = (k * lastIdx) / denom
+            val s = maxOf(prevStart, ms(wordStarts[src]))
+            val e = maxOf(s, ms(wordEnds[src]))
+            prevStart = s
+            WordTime(s, e)
+        }
+    }
+
+    private const val MAX_WHISPER_TOKEN_SEC = 0.45f
 
     private fun ms(sec: Float): Long = (sec * 1000).roundToLong()
 

@@ -83,9 +83,11 @@ class CallLanguageTest {
         }
         for (code in listOf("zh", "yue", "ja", "ko")) assertEquals(code, Family.CJK, CallLanguage.family(code))
         for (code in listOf("hi", "ur")) assertEquals(code, Family.HINDI, CallLanguage.family(code))
+        for (code in listOf("he", "iw")) assertEquals(code, Family.HEBREW, CallLanguage.family(code))
         // Not covered, or no answer.
         for (code in listOf("ar", "tr", "vi", "")) assertEquals(code, Family.OTHER, CallLanguage.family(code))
         assertEquals(Models.Language.HINDI, Family.HINDI.language)
+        assertEquals(Models.Language.HEBREW, Family.HEBREW.language)
         assertNull(Family.OTHER.language)
         assertEquals(Family.EUROPEAN, Family.of(Models.Language.EUROPEAN))
     }
@@ -170,6 +172,8 @@ class CallLanguageTest {
         assertEquals("Japanese", CallLanguage.spokenName(CallLanguage.Detection(listOf("en", "ja", "ja"), 40f)))
         // A mixed call goes to the model of its other language, which is the one named.
         assertEquals("Hindi", CallLanguage.spokenName(CallLanguage.Detection(listOf("hi", "en", "en"), 40f)))
+        assertEquals("Hebrew", CallLanguage.spokenName(CallLanguage.Detection(listOf("he", "en", "en"), 40f)))
+        assertEquals("Hebrew", CallLanguage.spokenName(CallLanguage.Detection(listOf("iw", "iw", "en"), 40f)))
         assertEquals("English", CallLanguage.spokenName(CallLanguage.Detection(listOf("en", "en", "en"), 40f)))
         assertEquals("Cantonese", CallLanguage.displayName("yue"))
         assertEquals("Chinese", CallLanguage.displayName("zh"))

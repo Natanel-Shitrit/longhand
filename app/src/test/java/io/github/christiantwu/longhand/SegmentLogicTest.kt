@@ -137,6 +137,12 @@ class SegmentLogicTest {
         assertEquals("a b", SegmentLogic.cleanText("  a   b "))
     }
 
+    @Test fun stripsWhisperRepetitionLoopsWithoutHurtingNormalSpeech() {
+        assertEquals("תודה רבה.", SegmentLogic.stripRepetitionLoops("תודה רבה. תודה רבה. תודה רבה. תודה רבה."))
+        assertEquals("שלום כן כן בסדר", SegmentLogic.stripRepetitionLoops("שלום כן כן בסדר"))
+        assertEquals("טוב יאללה ביי", SegmentLogic.stripRepetitionLoops("טוב יאללה ביי יאללה ביי יאללה ביי"))
+    }
+
     @Test fun formatsTimestamps() {
         assertEquals("00:00:00", SegmentLogic.formatTimestamp(0))
         assertEquals("00:01:23", SegmentLogic.formatTimestamp(83_900))

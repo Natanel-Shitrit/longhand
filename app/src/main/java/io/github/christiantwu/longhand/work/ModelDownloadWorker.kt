@@ -219,6 +219,7 @@ class ModelDownloadWorker(context: Context, params: WorkerParameters) : Coroutin
             Models.Set.MULTILINGUAL -> if (update) "Updating the European languages model" else "Downloading the European languages model"
             Models.Set.CJK -> "Downloading the Chinese, Japanese and Korean model"
             Models.Set.HINDI -> "Downloading the Hindi model"
+            Models.Set.HEBREW -> "Downloading the Hebrew model"
             Models.Set.LANGUAGE_ID -> "Downloading the language detection model"
         }
     }

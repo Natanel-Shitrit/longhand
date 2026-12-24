@@ -179,4 +179,16 @@ class SummaryTest {
         assertTrue(fitted.sumOf { it.length + 1 } <= h + 60)
         assertEquals(long.last(), fitted.last())
     }
+
+    @Test fun hebrewGetsConservativeTokenBudget() {
+        val hebrew = listOf(
+            "[00:00] You: שלום, מדבר נתנאל לגבי ההצעה של השיפוץ.",
+            "[00:04] Avi: היי נתנאל, כן שלחתי לך את הפירוט במייל הבוקר.",
+            "[00:09] You: מעולה, ראיתי. אפשר לסגור על שלושת אלפים שקל כולל מע\"מ?",
+        )
+        val engBudget = SummaryPrompt.charBudget(hebrew)
+        val heBudget = SummaryPrompt.charBudget(hebrew, SummaryLanguage.Named("Hebrew"))
+        assertTrue("engBudget=$engBudget", engBudget in 12_000..16_500)
+        assertTrue("heBudget=$heBudget", heBudget in 10_000..16_500)
+    }
 }

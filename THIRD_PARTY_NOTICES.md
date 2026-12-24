@@ -161,6 +161,7 @@ their own licences:
 | NVIDIA Parakeet TDT 0.6B v3 (ONNX conversion by sherpa-onnx, encoder re-quantized by Longhand, see below; only with "25 European languages") | CC-BY-4.0 | [nvidia/parakeet-tdt-0.6b-v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) |
 | Alibaba FunAudioLLM SenseVoice Small (int8 ONNX conversion by sherpa-onnx; only with "Chinese, Japanese and Korean") | [FunASR Model Open Source License Agreement 1.1](https://github.com/modelscope/FunASR/blob/main/MODEL_LICENSE) | [FunAudioLLM/SenseVoiceSmall](https://huggingface.co/FunAudioLLM/SenseVoiceSmall) |
 | NVIDIA Nemotron 3.5 ASR Streaming 0.6B (int8 ONNX conversion by sherpa-onnx with 1120 ms chunks, unmodified, hosted by Longhand, see below; only with "Hindi") | [OpenMDW-1.1](app/src/main/assets/licenses/OpenMDW-1.1.txt) | [nvidia/nemotron-3.5-asr-streaming-0.6b](https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b) |
+| ivrit.ai Whisper Large v3 Turbo (hybrid int8 encoder / fp16 decoder ONNX export hosted at `Natanel-Shitrit/longhand` `models-he-1`; only with "Hebrew") | Apache-2.0 | [ivrit-ai/whisper-large-v3-turbo](https://huggingface.co/ivrit-ai/whisper-large-v3-turbo) |
 | pyannote segmentation 3.0 | MIT | [pyannote/segmentation-3.0](https://huggingface.co/pyannote/segmentation-3.0) |
 | NVIDIA NeMo TitaNet-S | Apache-2.0 (NeMo toolkit licence) | [NGC titanet_small](https://catalog.ngc.nvidia.com/orgs/nvidia/teams/nemo/models/titanet_small) |
 | Silero VAD | MIT | [snakers4/silero-vad](https://github.com/snakers4/silero-vad) |

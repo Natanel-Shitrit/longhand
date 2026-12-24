@@ -99,6 +99,16 @@ class TranscriptEditsTest {
         assertNull(WordTimings.fromTokens("hello", arrayOf(" hello"), floatArrayOf(), null, 0f, 1f))
     }
 
+    @Test fun whisperSplitUtf8HebrewTokensStillProduceWordTimings() {
+        // sherpa-onnx Whisper JNI splits 2-byte UTF-8 Hebrew chars across BPE tokens -> U+FFFD in tokens[],
+        // while result.text is intact. WordTimings falls back to space-bounded Whisper token timestamps.
+        val text = "שלום מה נשמע"
+        val tokens = arrayOf("<|he|>", " \uFFFD", "\uFFFDלום", " \uFFFD", "\uFFFDה", " \uFFFD", "\uFFFDשמע")
+        val starts = floatArrayOf(0f, 0.2f, 0.35f, 0.8f, 0.95f, 1.4f, 1.6f)
+        val words = WordTimings.fromTokens(text, tokens, starts, durations = null, lead = 0f, length = 2.5f)
+        assertEquals(listOf(WordTime(200, 800), WordTime(800, 1400), WordTime(1400, 1900)), words)
+    }
+
     @Test fun wordsAreMatchedAcrossCorrectionsIgnoringCaseAndPunctuation() {
         val shown = Words.of("Okay, Youvee is here. Thanks")
         val recognised = Words.of("okay UV is here thanks")

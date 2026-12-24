@@ -208,6 +208,15 @@
   },
   {
     "group": "models",
+    "name": "ivrit.ai Whisper Large v3 Turbo",
+    "version": "hybrid int8/fp16 ONNX",
+    "license": "Apache-2.0",
+    "copyright": "ivrit.ai (fine-tuned from OpenAI Whisper Large v3 Turbo). Exported to sherpa-onnx format (INT8 encoder, FP16-weight decoder with 6 DTW cross-attention alignment heads) and hosted on GitHub releases (github.com/Natanel-Shitrit/longhand/releases/tag/models-he-1). Downloaded when Hebrew is chosen.",
+    "source": "https://huggingface.co/ivrit-ai/whisper-large-v3-turbo",
+    "file": ""
+  },
+  {
+    "group": "models",
     "name": "pyannote segmentation 3.0",
     "version": "",
     "license": "MIT",

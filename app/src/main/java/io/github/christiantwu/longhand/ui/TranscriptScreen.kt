@@ -87,6 +87,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
@@ -523,8 +524,8 @@ private fun Header(r: Recording) {
         Text(CallText.title(r, CallerLookup::formatNumber), style = MaterialTheme.typography.headlineMedium, color = c.onSurface,
             modifier = Modifier.padding(top = 6.dp).semantics { heading() })
         r.topic?.takeIf { it.isNotBlank() }?.let {
-            Text(CallText.topicLine(it), style = MaterialTheme.typography.bodyLarge, color = c.onSurfaceVariant,
-                modifier = Modifier.padding(top = 2.dp))
+            Text(CallText.topicLine(it), style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content), color = c.onSurfaceVariant,
+                modifier = Modifier.fillMaxWidth().padding(top = 2.dp))
         }
         if (r.contactName != null && r.phoneNumber != null) {
             Text(CallerLookup.formatNumber(r.phoneNumber), style = EditorialType.clock, color = c.onSurfaceVariant,
@@ -558,7 +559,8 @@ private fun SummaryBlock(r: Recording) {
     val c = MaterialTheme.colorScheme
     when {
         r.summary != null -> TonalCard {
-            Text(r.summary, style = MaterialTheme.typography.bodyMedium, color = c.onSurface)
+            Text(r.summary, style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Content),
+                color = c.onSurface, modifier = Modifier.fillMaxWidth())
             val follow = CallText.followUps(r)
             if (follow.isNotEmpty()) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -582,7 +584,7 @@ private fun FollowUpChip(text: String) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Icon(AppIcons.FollowUp, contentDescription = null, tint = c.primary, modifier = Modifier.size(18.dp))
-        Text(text, style = MaterialTheme.typography.labelLarge, color = c.onSurface)
+        Text(text, style = MaterialTheme.typography.labelLarge.copy(textDirection = TextDirection.Content), color = c.onSurface)
     }
 }
 
@@ -642,7 +644,8 @@ private fun TurnItem(
                     if (active) Icon(AppIcons.Playing, contentDescription = "Playing", tint = c.primary,
                         modifier = Modifier.padding(start = 8.dp).size(16.dp))
                 }
-                Text(text, style = MaterialTheme.typography.bodyMedium, color = c.onSurface)
+                Text(text, style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Content),
+                    color = c.onSurface, modifier = Modifier.fillMaxWidth())
             }
         }
         // Under the row, lined up with its text.

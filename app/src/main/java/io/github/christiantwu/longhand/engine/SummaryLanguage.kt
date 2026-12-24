@@ -54,6 +54,9 @@ sealed class SummaryLanguage(val instruction: String?) {
                 model == Models.Language.HINDI ->
                     if (detected == "en" && codes.none { CallLanguage.family(it) == CallLanguage.Family.HINDI }) English
                     else Named(nameOf("hi"))
+                model == Models.Language.HEBREW ->
+                    if (detected == "en" && codes.none { CallLanguage.family(it) == CallLanguage.Family.HEBREW }) English
+                    else Named(nameOf("he"))
                 model == Models.Language.CJK -> byScript(texts)
                     ?: detected?.takeIf { CallLanguage.family(it) == CallLanguage.Family.CJK }?.let { Named(nameOf(it)) } ?: English
                 detected == "en" -> English

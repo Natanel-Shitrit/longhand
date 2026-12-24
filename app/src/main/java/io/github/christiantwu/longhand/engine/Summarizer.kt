@@ -127,8 +127,13 @@ ws ::= | " " | "\n" [ \t]{0,20}
         val chars = lines.sumOf { it.length + 1 }
         if (chars == 0) return ENGLISH_CHAR_BUDGET
         val devanagari = lines.sumOf { line -> line.count(Scripts::isDevanagari) }
-        val share = devanagari.toDouble() / chars
-        val tokensPerChar = (1 - share) / ENGLISH_CHARS_PER_TOKEN + share * DEVANAGARI_TOKENS_PER_CHAR
+        val hebrew = lines.sumOf { line -> line.count(Scripts::isHebrew) }
+        val devShare = devanagari.toDouble() / chars
+        val hebShare = hebrew.toDouble() / chars
+        val otherShare = (1.0 - devShare - hebShare).coerceAtLeast(0.0)
+        val tokensPerChar = otherShare / ENGLISH_CHARS_PER_TOKEN +
+            devShare * DEVANAGARI_TOKENS_PER_CHAR +
+            hebShare * HEBREW_TOKENS_PER_CHAR
         return (ENGLISH_CHAR_BUDGET / ENGLISH_CHARS_PER_TOKEN / tokensPerChar).toInt()
     }
 
@@ -167,6 +172,7 @@ ws ::= | " " | "\n" [ \t]{0,20}
         else -> when (UnicodeScript.of(c.code)) {
             UnicodeScript.LATIN -> 1.5 // ä ö ü ß é ç ñ å ą ę ł ś ż …
             UnicodeScript.DEVANAGARI -> 0.5
+            UnicodeScript.HEBREW -> 0.55
             UnicodeScript.HAN -> 0.65
             UnicodeScript.HIRAGANA, UnicodeScript.KATAKANA -> 0.4
             UnicodeScript.HANGUL -> 0.75
@@ -182,6 +188,9 @@ ws ::= | " " | "\n" [ \t]{0,20}
 
     /** A Devanagari character's cost in tokens, measured with Qwen 3.5's tokenizer on sample Hindi calls (~1.6 characters a token). */
     private const val DEVANAGARI_TOKENS_PER_CHAR = 0.64
+
+    /** A Hebrew character's conservative cost in tokens for Qwen 3.5 (~1.8 characters a token). */
+    private const val HEBREW_TOKENS_PER_CHAR = 0.55
 
     /** A line's "[mm:ss] " and newline, in tokens ([charBudgetByLine]). */
     private const val LINE_TOKENS = 7.5

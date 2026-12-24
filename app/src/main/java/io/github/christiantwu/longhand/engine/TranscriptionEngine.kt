@@ -3,11 +3,13 @@ package io.github.christiantwu.longhand.engine
 import android.content.Context
 import android.os.SystemClock
 import android.util.Log
+import com.k2fsa.sherpa.onnx.FeatureConfig
 import com.k2fsa.sherpa.onnx.OfflineModelConfig
 import com.k2fsa.sherpa.onnx.OfflineRecognizer
 import com.k2fsa.sherpa.onnx.OfflineRecognizerConfig
 import com.k2fsa.sherpa.onnx.OfflineSenseVoiceModelConfig
 import com.k2fsa.sherpa.onnx.OfflineTransducerModelConfig
+import com.k2fsa.sherpa.onnx.OfflineWhisperModelConfig
 import io.github.christiantwu.longhand.TAG
 import java.io.Closeable
 import java.util.concurrent.CancellationException
@@ -38,17 +40,21 @@ class TranscriptionEngine(context: Context, speech: Models.Set) : Closeable {
     /** Parakeet v2 writes many numbers as words; the other models write them as digits themselves, or aren't English. */
     private val spokenNumbers = speech == Models.Set.SPEECH
 
+    /** Hebrew uses Whisper Large v3 Turbo (128-mel, DTW token timestamps, 16 s pieces, max_tokens_per_second=16). */
+    private val isWhisper = speech == Models.Set.HEBREW
+
     /** Hindi's recognizer; the other languages use [recognizer]. */
     private val streaming = if (speech == Models.Set.HINDI) StreamingRecognizer(context, speech, threads) else null
 
     private val recognizer = if (streaming != null) null else OfflineRecognizer(
         assetManager = null,
         config = OfflineRecognizerConfig(
+            featConfig = if (isWhisper) FeatureConfig(sampleRate = MODEL_SAMPLE_RATE, featureDim = 128) else FeatureConfig(),
             modelConfig = run {
                 // A file that replaces an earlier one is loaded once downloaded; until then the earlier one is.
                 fun path(kind: String) = Models.fileInUse(context, speech.part(kind)).absolutePath
-                if (speech == Models.Set.CJK) {
-                    OfflineModelConfig(
+                when (speech) {
+                    Models.Set.CJK -> OfflineModelConfig(
                         // The language is detected for each piece. Inverse text normalization adds
                         // punctuation and writes numbers as digits.
                         senseVoice = OfflineSenseVoiceModelConfig(
@@ -57,8 +63,20 @@ class TranscriptionEngine(context: Context, speech: Models.Set) : Closeable {
                         tokens = path("tokens"),
                         numThreads = threads,
                     )
-                } else {
-                    OfflineModelConfig(
+                    Models.Set.HEBREW -> OfflineModelConfig(
+                        whisper = OfflineWhisperModelConfig(
+                            encoder = path("encoder"),
+                            decoder = path("decoder"),
+                            language = "he",
+                            task = "transcribe",
+                            tailPaddings = 300,
+                            enableTokenTimestamps = true,
+                            enableSegmentTimestamps = false,
+                        ),
+                        tokens = path("tokens"),
+                        numThreads = threads,
+                    )
+                    else -> OfflineModelConfig(
                         transducer = OfflineTransducerModelConfig(
                             encoder = path("encoder"),
                             decoder = path("decoder"),
@@ -134,10 +152,11 @@ class TranscriptionEngine(context: Context, speech: Models.Set) : Closeable {
      * of [samples].
      */
     private fun splitTurn(turn: Span, samples: FloatArray, length: Int): List<Pair<Float, Float>> {
-        if (turn.duration <= MAX_PIECE_SEC) return listOf(turn.start to turn.end)
+        val maxSec = if (isWhisper) MAX_WHISPER_PIECE_SEC else MAX_PIECE_SEC
+        if (turn.duration <= maxSec) return listOf(turn.start to turn.end)
         val speech = speechRanges(samples, (turn.start * SR).toInt(), minOf((turn.end * SR).toInt(), length))
         val pauses = speech.zipWithNext { a, b -> (a.second / SR) to (b.first / SR) }
-        return SegmentLogic.splitAtPauses(turn.start, turn.end, pauses, MAX_PIECE_SEC)
+        return SegmentLogic.splitAtPauses(turn.start, turn.end, pauses, maxSec)
     }
 
     /**
@@ -149,12 +168,18 @@ class TranscriptionEngine(context: Context, speech: Models.Set) : Closeable {
         val recognizer = checkNotNull(recognizer)
         val stream = recognizer.createStream()
         try {
+            if (isWhisper) {
+                // Hebrew byte-level BPE averages ~9-12 tok/s; sherpa-onnx defaults to 6 tok/s and truncates turns.
+                stream.setOption("max_tokens_per_second", "16")
+            }
             stream.acceptWaveform(samples, MODEL_SAMPLE_RATE)
             recognizer.decode(stream)
             val result = recognizer.getResult(stream)
-            val text = SegmentLogic.cleanText(result.text)
+            val cleaned = SegmentLogic.cleanText(result.text)
+            val text = if (isWhisper) SegmentLogic.stripRepetitionLoops(cleaned) else cleaned
             val words = try {
-                WordTimings.fromTokens(text, result.tokens, result.timestamps, result.durations, lead = 0f, length = samples.size / SR)
+                if (isWhisper) WordTimings.fromWhisperTokens(text, result.tokens, result.timestamps, lead = 0f, length = samples.size / SR)
+                else WordTimings.fromTokens(text, result.tokens, result.timestamps, result.durations, lead = 0f, length = samples.size / SR)
             } catch (e: Exception) {
                 // Only needed for splitting a line by hand later; the transcript doesn't depend on it.
                 Log.w(TAG, "no word timings: ${e.message}")
@@ -186,6 +211,8 @@ class TranscriptionEngine(context: Context, speech: Models.Set) : Closeable {
     companion object {
         private const val SR = MODEL_SAMPLE_RATE.toFloat()
         private const val MAX_PIECE_SEC = 25f
+        /** Dense Hebrew BPE (~10-12 tok/s) stays safely below Whisper's 224-token half-context limit at 16 s. */
+        private const val MAX_WHISPER_PIECE_SEC = 16f
 
         /** The shortest piece recognised (200 ms); speaker separation leaves out shorter pieces of turns too. */
         const val MIN_PIECE_SAMPLES = MODEL_SAMPLE_RATE / 5
